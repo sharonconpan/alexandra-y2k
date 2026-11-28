@@ -8,7 +8,7 @@ export const config = {
   tz: "-05:00", // Perú
   dateText: "12 de Diciembre • 17:00 hrs",
   place: "Socabaya • Calle República D - 24",
-  mapsUrl: "", // Pega aquí el enlace exacto de Google Maps. Vacío = búsqueda por dirección.
+  mapsUrl: "https://maps.app.goo.gl/vh2xh4fYQQu7rm1v5", // Pega aquí el enlace exacto de Google Maps. Vacío = búsqueda por dirección.
   dress: "Opcional, ¡pero saca tus mejores lentes de colores, brillos o estilo Burn Book!",
   vip: "Traer un regalo o algo para beber y compartir.",
   tagline: "Main character energy since 2004",
