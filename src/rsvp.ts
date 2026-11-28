@@ -1,13 +1,15 @@
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-export const rsvpConfigured = Boolean(url && key);
+import { config as c } from "./config";
+
 export type Rsvp = { name: string; attending: boolean; guests: number; message: string };
-export async function saveRsvp(d: Rsvp) {
-  if (!rsvpConfigured) throw new Error("demo");
-  const r = await fetch(`${url}/rest/v1/rsvps`, {
-    method: "POST",
-    headers: { apikey: key!, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify(d),
-  });
-  if (!r.ok) throw new Error("save-failed");
+
+export function whatsappUrl(d: Rsvp) {
+  const lines = [
+    `Hola Alexandra, soy ${d.name}.`,
+    d.attending
+      ? `✅ Confirmo mi asistencia a tu cumple #${c.age} Y2K.`
+      : `❌ No podré asistir a tu cumple #${c.age}.`,
+  ];
+  if (d.attending) lines.push(`Acompañantes: ${d.guests}`);
+  if (d.message) lines.push(`Mensaje: ${d.message}`);
+  return `https://wa.me/${c.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
 }

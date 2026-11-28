@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, FormEvent, ReactNode } from "react";
 import { ArrowUp, Calendar, MapPin, Shirt, Gift, Share2, Volume2, VolumeX, Play, Pause, Crown } from "lucide-react";
 import { config as c } from "./config";
-import { saveRsvp, rsvpConfigured } from "./rsvp";
+import { whatsappUrl } from "./rsvp";
 
 const Butterfly = ({ className = "" }) => (
   <svg className={"bf " + className} viewBox="0 0 100 80" aria-hidden>
@@ -67,31 +67,34 @@ function Player() {
 }
 
 function Rsvp() {
-  const [st, setSt] = useState<"idle" | "sending" | "ok" | "demo" | "err">("idle");
+  const [url, setUrl] = useState("");
   const [err, setErr] = useState("");
-  const done = localStorage.getItem("rsvp-done") === "1";
-  useEffect(() => { if (done) setSt("ok"); }, [done]);
-  async function submit(e: FormEvent<HTMLFormElement>) {
+
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (st === "sending") return;
     const f = new FormData(e.currentTarget);
     const name = String(f.get("name") || "").trim();
     const guests = Number(f.get("guests") || 0);
     if (name.split(/\s+/).length < 2 || name.length < 4) return setErr("Escribe tu nombre y apellido.");
     if (!(guests >= 0 && guests <= 5)) return setErr("Acompañantes: entre 0 y 5.");
+    if (!c.whatsapp || c.whatsapp.includes("X")) return setErr("Falta configurar el número de WhatsApp en config.ts");
     setErr("");
-    if (!rsvpConfigured) return setSt("demo");
-    setSt("sending");
-    try {
-      await saveRsvp({ name, attending: f.get("attending") === "yes", guests, message: String(f.get("message") || "").slice(0, 300) });
-      localStorage.setItem("rsvp-done", "1"); setSt("ok");
-    } catch { setSt("err"); }
+    const u = whatsappUrl({ name, attending: f.get("attending") === "yes", guests, message: String(f.get("message") || "").slice(0, 300) });
+    setUrl(u);
+    window.open(u, "_blank");
   }
-  if (st === "ok") return <div className="card ok"><h3>You're on the list!</h3><p>Nos vemos en la fiesta.</p><Butterfly className="bf-sm" /></div>;
-  if (st === "demo") return <div className="card ok"><h3>Modo demostración</h3><p>El formulario es válido, pero <b>tu respuesta NO se guardó</b>: falta configurar Supabase.</p><button className="neon" onClick={() => setSt("idle")}>Volver</button></div>;
+
+  if (url) return (
+    <div className="card ok">
+      <h3>¡Casi listo!</h3>
+      <p>Solo falta <b>enviar el mensaje en WhatsApp</b> para quedar en la lista.</p>
+      <a className="neon big" href={url} target="_blank" rel="noopener noreferrer">ABRIR WHATSAPP</a>
+      <button className="neon" onClick={() => setUrl("")}>Editar respuesta</button>
+    </div>
+  );
+
   return (
     <form className="card form" onSubmit={submit} noValidate>
-      {!rsvpConfigured && <p className="demo">⚠ Modo demostración: las respuestas no se guardan.</p>}
       <label>Nombre y apellido<input name="name" autoComplete="name" required maxLength={80} /></label>
       <fieldset><legend>¿Vienes?</legend>
         <label className="chip"><input type="radio" name="attending" value="yes" defaultChecked />SÍ</label>
@@ -99,8 +102,7 @@ function Rsvp() {
       <label>Acompañantes<input name="guests" type="number" inputMode="numeric" min={0} max={5} defaultValue={0} /></label>
       <label>Mensaje para Alexandra (opcional)<textarea name="message" rows={3} maxLength={300} /></label>
       {err && <p className="error" role="alert">{err}</p>}
-      {st === "err" && <p className="error" role="alert">No se pudo guardar. Inténtalo de nuevo.</p>}
-      <button className="neon big" disabled={st === "sending"}>{st === "sending" ? "SENDING…" : "CONFIRM MY SPOT"}</button>
+      <button className="neon big">CONFIRM MY SPOT</button>
     </form>
   );
 }
